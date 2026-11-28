@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import os
+from collections.abc import Iterator
 from typing import Any, Mapping
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -65,3 +66,26 @@ class GitHubClient:
             raise GitHubAPIError(detail, status=error.code) from error
         except URLError as error:
             raise GitHubAPIError(f"Unable to reach GitHub: {error.reason}") from error
+
+    def paginate(self, path: str, params: Mapping[str, object] | None = None, *, limit: int = 300) -> Iterator[Any]:
+        """Yield list items across pages, never requesting more than ``limit``."""
+        if limit < 0:
+            raise ValueError("limit must be non-negative")
+        base_params = dict(params or {})
+        page = 1
+        yielded = 0
+        while yielded < limit:
+            page_size = min(100, limit - yielded)
+            response = self.get(path, {**base_params, "per_page": page_size, "page": page})
+            if not isinstance(response.data, list):
+                raise GitHubAPIError("Expected a list response while paginating")
+            if not response.data:
+                break
+            for item in response.data:
+                yield item
+                yielded += 1
+                if yielded == limit:
+                    return
+            if len(response.data) < page_size:
+                break
+            page += 1
