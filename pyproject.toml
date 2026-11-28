@@ -20,6 +20,7 @@ Releases = "https://github.com/nizamimammadli/gh-contribution-insights/releases"
 
 [project.scripts]
 gh-insights = "gh_contribution_insights.cli:main"
+gh-insights-compare = "gh_contribution_insights.comparison:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
