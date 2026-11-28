@@ -32,4 +32,6 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Smoke-test the installed command
-        run: gh-insights --help
+        run: |
+          gh-insights --help
+          gh-insights-compare --help
