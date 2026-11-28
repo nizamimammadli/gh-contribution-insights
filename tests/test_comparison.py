@@ -40,6 +40,8 @@ class ComparisonTests(unittest.TestCase):
             compare_series([first, timed_snapshot("2026-03-02T00:00:00Z", 3, include_forks=True)])
         with self.assertRaisesRegex(ValueError, "require versioned"):
             compare_series([first, snapshot("mona", 0, 0, [])])
+        with self.assertRaisesRegex(ValueError, "supported UTC range"):
+            compare_series([first, timed_snapshot("0001-01-01T00:00:00+01:00", 3)])
 
     def test_cli_trend_accepts_options_between_paths(self):
         with TemporaryDirectory() as directory:

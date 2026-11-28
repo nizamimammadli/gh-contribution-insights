@@ -91,7 +91,10 @@ def compare_series(reports: list[dict], *, since: date | None = None, until: dat
             raise ValueError("Malformed profile snapshot.") from error
         if metadata is None:
             raise ValueError("Trend comparisons require versioned profile snapshots.")
-        timestamp = metadata[0].astimezone(timezone.utc)
+        try:
+            timestamp = metadata[0].astimezone(timezone.utc)
+        except OverflowError as error:
+            raise ValueError("Profile snapshot capture time is outside the supported UTC range.") from error
         captured = timestamp.date()
         if (since is None or captured >= since) and (until is None or captured <= until):
             selected.append((timestamp, report))
