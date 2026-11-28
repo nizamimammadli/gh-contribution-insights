@@ -42,3 +42,6 @@ class RendererTests(unittest.TestCase):
         self.assertIn('<a href="https://github.com/mona">&lt;img&gt;</a>', output)
         self.assertIn("&lt;example&gt;", output)
         self.assertNotIn("https://example.test/repo", output)
+        self.assertIn('<label for="repo-query">Filter repositories by name</label>', output)
+        self.assertIn('id="repo-count" role="status"', output)
+        self.assertIn('id="repositories"', output)

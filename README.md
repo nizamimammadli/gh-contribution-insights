@@ -12,7 +12,7 @@ Download the wheel from [GitHub Releases](https://github.com/nizamimammadli/gh-c
 and install it locally:
 
 ```console
-python -m pip install gh_contribution_insights-0.2.0-py3-none-any.whl
+python -m pip install gh_contribution_insights-0.3.0-py3-none-any.whl
 ```
 
 To install the current development branch instead:
@@ -44,10 +44,14 @@ gh-insights octocat --format csv --output repositories.csv
 ```
 
 Open `report.html` in a browser. It renders offline and contains profile totals,
-activity totals, and a repository table. The CSV includes repository name, URL,
+activity totals, and a repository table with a name filter. The CSV includes repository name, URL,
 stars, forks, and fork status. Text that could be interpreted as a spreadsheet
 formula is prefixed with an apostrophe. Use JSON if you need exact raw values or
 account-level totals. Output files use UTF-8 and must be new paths.
+
+- [Compare saved JSON snapshots](docs/snapshots.md) to see changes in counts and repository membership.
+- [Inspect public repository health](docs/repository-health.md) with bounded release and Actions samples.
+- [Download a real HTML report](https://github.com/nizamimammadli/gh-contribution-insights/releases/latest/download/example-profile.html) to try the filter offline.
 
 Use the library in another Python program:
 

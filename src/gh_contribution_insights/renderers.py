@@ -89,9 +89,10 @@ def render_html(report: Report) -> str:
         for repo in report.repositories
     )
     repositories = (
-        '<table><thead><tr><th scope="col">Repository</th><th scope="col">Stars</th>'
+        '<div class="scroll"><table id="repositories"><caption>Public repositories in this report</caption>'
+        '<thead><tr><th scope="col">Repository</th><th scope="col">Stars</th>'
         '<th scope="col">Forks</th><th scope="col">Is a fork</th></tr></thead>'
-        f"<tbody>{rows}</tbody></table>" if rows else "<p>No repositories in this report.</p>"
+        f"<tbody>{rows}</tbody></table></div>" if rows else "<p>No repositories in this report.</p>"
     )
     return f"""<!doctype html>
 <html lang="en">
@@ -106,6 +107,9 @@ dt {{ font-weight: 600; }}
 dd {{ margin: 0 0 .6rem; }}
 table {{ border-collapse: collapse; width: 100%; overflow-wrap: anywhere; }}
 th, td {{ border-bottom: 1px solid GrayText; padding: .5rem; text-align: left; }}
+caption {{ text-align: left; padding-block: .5rem; }}
+.scroll {{ overflow-x: auto; }}
+input {{ font: inherit; max-width: 100%; }}
 </style>
 </head>
 <body><main>
@@ -114,7 +118,33 @@ th, td {{ border-bottom: 1px solid GrayText; padding: .5rem; text-align: left; }
 <h2>Activity and profile</h2>
 <dl>{totals}</dl>
 <h2>Owned repositories</h2>
+<div id="repo-filter" hidden>
+<label for="repo-query">Filter repositories by name</label>
+<input id="repo-query" type="search" aria-controls="repositories">
+<p id="repo-count" role="status"></p>
+</div>
 {repositories}
-</main></body>
+</main>
+<script>
+const table = document.getElementById("repositories");
+if (table) {{
+  const query = document.getElementById("repo-query");
+  const count = document.getElementById("repo-count");
+  const rows = Array.from(table.tBodies[0].rows);
+  const update = () => {{
+    const term = query.value.trim().toLowerCase();
+    let visible = 0;
+    for (const row of rows) {{
+      row.hidden = !row.cells[0].textContent.toLowerCase().includes(term);
+      if (!row.hidden) visible++;
+    }}
+    count.textContent = visible + " of " + rows.length + " repositories shown";
+  }};
+  query.addEventListener("input", update);
+  document.getElementById("repo-filter").hidden = false;
+  update();
+}}
+</script>
+</body>
 </html>
 """

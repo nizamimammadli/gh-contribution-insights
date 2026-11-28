@@ -31,6 +31,7 @@ class ClientTests(unittest.TestCase):
         request = mocked_open.call_args.args[0]
         self.assertIn("page=2", request.full_url)
         self.assertEqual(request.get_header("Authorization"), "Bearer secret")
+        self.assertNotIn("Authorization", request.headers)
 
     def test_missing_rate_limit_header_is_none(self):
         response = APIResponse({}, 200, {})
