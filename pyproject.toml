@@ -1,15 +1,22 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "gh-contribution-insights"
-version = "0.1.0"
+version = "0.2.0"
 description = "Generate compact reports from public GitHub contribution data"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "Nizami Mammadli"}]
+keywords = ["github", "analytics", "reports", "csv", "cli"]
+
+[project.urls]
+Repository = "https://github.com/nizamimammadli/gh-contribution-insights"
+Issues = "https://github.com/nizamimammadli/gh-contribution-insights/issues"
+Releases = "https://github.com/nizamimammadli/gh-contribution-insights/releases"
 
 [project.scripts]
 gh-insights = "gh_contribution_insights.cli:main"

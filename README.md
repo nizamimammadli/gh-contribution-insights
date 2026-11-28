@@ -8,6 +8,15 @@ sharing, CSV for spreadsheet analysis, Markdown for notes, or JSON for scripts.
 
 Python 3.10 or newer is required.
 
+Download the wheel from [GitHub Releases](https://github.com/nizamimammadli/gh-contribution-insights/releases)
+and install it locally:
+
+```console
+python -m pip install gh_contribution_insights-0.2.0-py3-none-any.whl
+```
+
+To install the current development branch instead:
+
 ```console
 python -m pip install git+https://github.com/nizamimammadli/gh-contribution-insights.git
 ```
@@ -58,8 +67,8 @@ output.
 
 Only public GitHub data is reported. Search totals can differ from contribution
 calendar totals, particularly when private activity or GitHub's search indexing
-delay is involved. Generic milestone calculations are configurable and should
-not be interpreted as GitHub's official achievement rules.
+delay is involved. The repository collector considers up to 1,000 records
+before applying the fork filter. Milestones are configurable local calculations.
 
 ## Test
 
@@ -69,6 +78,9 @@ python -m unittest discover -s tests -v
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change.
+
+GitHub Actions tests Python 3.10 through 3.13 on Linux and Python 3.13 on Windows
+and macOS.
 
 ## License
 
