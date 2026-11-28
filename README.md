@@ -12,7 +12,7 @@ Download the wheel from [GitHub Releases](https://github.com/nizamimammadli/gh-c
 and install it locally:
 
 ```console
-python -m pip install gh_contribution_insights-0.3.0-py3-none-any.whl
+python -m pip install gh_contribution_insights-0.4.0-py3-none-any.whl
 ```
 
 To install the current development branch instead:
@@ -51,7 +51,7 @@ account-level totals. Output files use UTF-8 and must be new paths.
 
 - [Compare saved JSON snapshots](docs/snapshots.md) to see changes in counts and repository membership.
 - [Inspect public repository health](docs/repository-health.md) with bounded release and Actions samples.
-- [Download a real HTML report](https://github.com/nizamimammadli/gh-contribution-insights/releases/latest/download/example-profile.html) to try the filter offline.
+- [Download a real HTML report](https://github.com/nizamimammadli/gh-contribution-insights/releases/tag/v0.3.0) to try the filter offline.
 
 Use the library in another Python program:
 
