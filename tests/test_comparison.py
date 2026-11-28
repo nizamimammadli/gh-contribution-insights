@@ -1,6 +1,12 @@
+from datetime import date
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from gh_contribution_insights.comparison import compare_reports
+from gh_contribution_insights.comparison import compare_reports, compare_series, main
 from gh_contribution_insights.models import ActivitySummary, Profile, Report, RepositorySummary
 
 
@@ -10,7 +16,41 @@ def snapshot(login, followers, merged, repos):
     ), ActivitySummary(merged)).to_dict()
 
 
+def timed_snapshot(timestamp, count, *, login="mona", include_forks=False):
+    return {**snapshot(login, 0, count, []), "schema_version": 1,
+            "report_type": "public-profile", "captured_at": timestamp,
+            "settings": {"include_forks": include_forks}}
+
+
 class ComparisonTests(unittest.TestCase):
+    def test_trend_orders_captures_and_filters_by_inclusive_utc_dates(self):
+        first = timed_snapshot("2026-03-01T00:30:00+02:00", 2)
+        second = timed_snapshot("2026-03-01T12:00:00Z", 5)
+        third = timed_snapshot("2026-03-02T00:00:00Z", 9)
+        result = compare_series([third, first, second], since=date(2026, 3, 1), until=date(2026, 3, 2))
+        self.assertEqual(result["snapshots"], 2)
+        self.assertEqual(result["periods"][0]["activity"]["merged_pull_requests"], 4)
+        self.assertEqual(result["periods"][0]["period"]["before"], second["captured_at"])
+
+    def test_rejects_duplicate_captures_and_mixed_scope(self):
+        first = timed_snapshot("2026-03-01T00:00:00Z", 2)
+        with self.assertRaisesRegex(ValueError, "distinct capture times"):
+            compare_series([first, timed_snapshot("2026-02-28T19:00:00-05:00", 3)])
+        with self.assertRaisesRegex(ValueError, "same fork setting"):
+            compare_series([first, timed_snapshot("2026-03-02T00:00:00Z", 3, include_forks=True)])
+        with self.assertRaisesRegex(ValueError, "require versioned"):
+            compare_series([first, snapshot("mona", 0, 0, [])])
+
+    def test_cli_trend_accepts_options_between_paths(self):
+        with TemporaryDirectory() as directory:
+            paths = [Path(directory, f"{day}.json") for day in (1, 2, 3)]
+            for day, path in enumerate(paths, start=1):
+                path.write_text(json.dumps(timed_snapshot(f"2026-03-0{day}T00:00:00Z", day)), encoding="utf-8")
+            output = io.StringIO()
+            with patch("sys.stdout", output):
+                self.assertEqual(main([str(paths[2]), "--since", "2026-03-02", str(paths[0]), str(paths[1])]), 0)
+            self.assertEqual(json.loads(output.getvalue())["snapshots"], 2)
+
     def test_versioned_snapshots_check_period_and_fork_setting(self):
         before = {**snapshot("mona", 0, 0, []), "schema_version": 1,
                   "report_type": "public-profile", "captured_at": "2026-01-01T00:00:00+00:00",
