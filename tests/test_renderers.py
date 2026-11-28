@@ -1,8 +1,8 @@
 import json
 import unittest
 
-from gh_contribution_insights.models import Profile, Report
-from gh_contribution_insights.renderers import render_json
+from gh_contribution_insights.models import Profile, Report, RepositorySummary
+from gh_contribution_insights.renderers import render_json, render_markdown
 
 
 class RendererTests(unittest.TestCase):
@@ -18,3 +18,9 @@ class RendererTests(unittest.TestCase):
         value = render_json(self.report, pretty=False)
         self.assertNotIn("\n", value)
         self.assertIn('"login":"octocat"', value)
+
+    def test_markdown_renders_and_escapes_repository_table(self):
+        report = Report(self.report.profile, (RepositorySummary("a|b", "url", 2, 1, False),))
+        value = render_markdown(report)
+        self.assertIn("# GitHub contribution report: octocat", value)
+        self.assertIn("[a\\|b](url) | 2 | 1", value)
