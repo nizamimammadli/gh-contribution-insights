@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,6 +10,17 @@ from gh_contribution_insights.models import Profile, Report
 
 
 class CLITests(unittest.TestCase):
+    @patch("gh_contribution_insights.cli.build_report", return_value=Report(Profile("octocat", None, "u", 0, 0)))
+    def test_snapshot_records_version_and_settings(self, _build):
+        output = io.StringIO()
+        with patch("sys.stdout", output):
+            self.assertEqual(main(["octocat", "--snapshot", "--include-forks"]), 0)
+        value = json.loads(output.getvalue())
+        self.assertEqual(value["report_type"], "public-profile")
+        self.assertEqual(value["schema_version"], 1)
+        self.assertEqual(value["settings"], {"include_forks": True})
+        self.assertTrue(value["captured_at"].endswith("+00:00"))
+
     @patch("gh_contribution_insights.cli.build_report", return_value=Report(Profile("octocat", None, "u", 0, 0)))
     def test_json_command(self, build):
         output = io.StringIO()

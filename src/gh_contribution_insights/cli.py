@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .client import GitHubAPIError
@@ -20,6 +21,7 @@ def parser() -> argparse.ArgumentParser:
     value.add_argument("--repository", action="store_true", help="generate a public repository health snapshot")
     value.add_argument("--sample-limit", type=int, help="maximum releases and Actions runs to sample (default: 30)")
     value.add_argument("--format", choices=("json", "markdown", "html", "csv"))
+    value.add_argument("--snapshot", action="store_true", help="emit versioned profile JSON with capture time and settings")
     value.add_argument("-o", "--output", type=Path, help="write UTF-8 to a new file instead of stdout")
     value.add_argument("--compact", action="store_true", help="emit compact JSON (JSON format only)")
     value.add_argument("--include-forks", action="store_true", help="include forked repositories")
@@ -29,6 +31,8 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
+        if args.snapshot and (args.repository or args.format not in (None, "json")):
+            raise ValueError("--snapshot requires profile JSON output.")
         if args.repository:
             if args.format not in (None, "json") or args.include_forks:
                 raise ValueError("Repository mode supports JSON and does not use --include-forks.")
@@ -40,7 +44,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.sample_limit is not None:
                 raise ValueError("--sample-limit requires --repository.")
             report = build_report(args.login, include_forks=args.include_forks)
-            if args.format == "json":
+            if args.snapshot:
+                payload = {
+                    **report.to_dict(),
+                    "schema_version": 1,
+                    "report_type": "public-profile",
+                    "captured_at": datetime.now(timezone.utc).isoformat(),
+                    "settings": {"include_forks": args.include_forks},
+                }
+                output = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                    indent=None if args.compact else 2,
+                                    separators=(",", ":") if args.compact else None) + "\n"
+            elif args.format == "json":
                 output = render_json(report, pretty=not args.compact)
             else:
                 renderer = {"markdown": render_markdown, "html": render_html, "csv": render_csv}
