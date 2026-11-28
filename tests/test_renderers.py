@@ -22,10 +22,23 @@ class RendererTests(unittest.TestCase):
         self.assertIn('"login":"octocat"', value)
 
     def test_markdown_renders_and_escapes_repository_table(self):
-        report = Report(self.report.profile, (RepositorySummary("a|b", "url", 2, 1, False),))
+        report = Report(self.report.profile, (RepositorySummary("a|b", "https://github.com/a/b", 2, 1, False),))
         value = render_markdown(report)
         self.assertIn("# GitHub contribution report: octocat", value)
-        self.assertIn("[a\\|b](url) | 2 | 1", value)
+        self.assertIn("[a&#124;b](https://github.com/a/b) | 2 | 1", value)
+
+    def test_markdown_keeps_labels_literal_and_rejects_foreign_links(self):
+        profile = Profile("mona", "Mona [name]\n# <b>", "https://other.example/mona", 1, 0)
+        repo = RepositorySummary("example", "https://github.com/mona/a(b)", 2, 1, False)
+        result = render_markdown(Report(profile, (repo,)))
+        self.assertIn("Profile: Mona &#91;name&#93; &#35; &#60;b&#62;", result)
+        self.assertNotIn("other.example", result)
+        self.assertIn("[example](https://github.com/mona/a%28b%29)", result)
+
+    def test_markup_drops_urls_with_embedded_control_characters(self):
+        profile = Profile("mona", "Mona", "https://git\nhub.com/mona", 0, 0)
+        self.assertIn("Profile: Mona\n", render_markdown(Report(profile)))
+        self.assertIn("<p>Mona</p>", render_html(Report(profile)))
 
     def test_csv_has_stable_columns_and_escapes_formula_like_names(self):
         report = Report(self.report.profile, (RepositorySummary("=example", "https://github.com/a/b", 2, 1, True),))
@@ -45,3 +58,5 @@ class RendererTests(unittest.TestCase):
         self.assertIn('<label for="repo-query">Filter repositories by name</label>', output)
         self.assertIn('id="repo-count" role="status"', output)
         self.assertIn('id="repositories"', output)
+        self.assertIn('role="region" aria-labelledby="repositories-caption" tabindex="0"', output)
+        self.assertIn('<caption id="repositories-caption">', output)

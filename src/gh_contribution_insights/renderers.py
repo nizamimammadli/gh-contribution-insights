@@ -6,9 +6,34 @@ import csv
 from html import escape
 from io import StringIO
 import json
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from .models import Report
+
+
+_MARKDOWN_PUNCTUATION = str.maketrans({char: f"&#{ord(char)};" for char in r"\`*_{}[]()#+-.!<>|&~"})
+
+
+def _markdown_text(value: str) -> str:
+    """Keep external labels literal and on a single Markdown line."""
+    return " ".join(value.split()).translate(_MARKDOWN_PUNCTUATION)
+
+
+def _is_github_url(url: str) -> bool:
+    if any(character.isspace() or ord(character) < 32 or character == "\\" for character in url):
+        return False
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return parts.scheme == "https" and parts.netloc.lower() == "github.com"
+
+
+def _markdown_link(label: str, url: str) -> str:
+    label = _markdown_text(label)
+    if not _is_github_url(url):
+        return label
+    return f"[{label}]({quote(url, safe=':/?&=%#+@;,$!')})"
 
 
 def _report_totals(report: Report) -> tuple[tuple[str, int], ...]:
@@ -35,8 +60,8 @@ def render_markdown(report: Report) -> str:
     """Render a human-readable Markdown summary."""
     profile = report.profile
     lines = [
-        f"# GitHub contribution report: {profile.login}", "",
-        f"Profile: [{profile.name or profile.login}]({profile.url})", "",
+        f"# GitHub contribution report: {_markdown_text(profile.login)}", "",
+        f"Profile: {_markdown_link(profile.name or profile.login, profile.url)}", "",
         *(f"- {label}: {value}" for label, value in _report_totals(report)), "",
         "## Owned repositories", "",
     ]
@@ -45,8 +70,7 @@ def render_markdown(report: Report) -> str:
     else:
         lines.extend(["| Repository | Stars | Forks |", "|---|---:|---:|"])
         for repo in report.repositories:
-            safe_name = repo.name.replace("|", "\\|")
-            lines.append(f"| [{safe_name}]({repo.url}) | {repo.stars} | {repo.forks} |")
+            lines.append(f"| {_markdown_link(repo.name, repo.url)} | {repo.stars} | {repo.forks} |")
     return "\n".join(lines) + "\n"
 
 
@@ -69,11 +93,7 @@ def render_csv(report: Report) -> str:
 
 def _html_link(label: str, url: str) -> str:
     label = escape(label)
-    try:
-        parts = urlsplit(url)
-    except ValueError:
-        return label
-    if parts.scheme != "https" or parts.netloc.lower() != "github.com":
+    if not _is_github_url(url):
         return label
     return f'<a href="{escape(url, quote=True)}">{label}</a>'
 
@@ -89,7 +109,8 @@ def render_html(report: Report) -> str:
         for repo in report.repositories
     )
     repositories = (
-        '<div class="scroll"><table id="repositories"><caption>Public repositories in this report</caption>'
+        '<div class="scroll" role="region" aria-labelledby="repositories-caption" tabindex="0">'
+        '<table id="repositories"><caption id="repositories-caption">Public repositories in this report</caption>'
         '<thead><tr><th scope="col">Repository</th><th scope="col">Stars</th>'
         '<th scope="col">Forks</th><th scope="col">Is a fork</th></tr></thead>'
         f"<tbody>{rows}</tbody></table></div>" if rows else "<p>No repositories in this report.</p>"
@@ -109,6 +130,7 @@ table {{ border-collapse: collapse; width: 100%; overflow-wrap: anywhere; }}
 th, td {{ border-bottom: 1px solid GrayText; padding: .5rem; text-align: left; }}
 caption {{ text-align: left; padding-block: .5rem; }}
 .scroll {{ overflow-x: auto; }}
+.scroll:focus-visible {{ outline: 2px solid currentColor; outline-offset: 2px; }}
 input {{ font: inherit; max-width: 100%; }}
 </style>
 </head>
