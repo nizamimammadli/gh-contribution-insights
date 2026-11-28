@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from .client import GitHubClient
-from .models import Profile, RepositorySummary
+from .models import ActivitySummary, Profile, RepositorySummary
 
 
 _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
@@ -28,3 +28,19 @@ def collect_repositories(client: GitHubClient, login: str, *, include_forks: boo
             continue
         values.append(RepositorySummary(repo["name"], repo["html_url"], repo["stargazers_count"], repo["forks_count"], repo["fork"]))
     return tuple(sorted(values, key=lambda item: (-item.stars, item.name.casefold())))
+
+
+def collect_activity(client: GitHubClient, login: str) -> ActivitySummary:
+    """Return public activity totals using GitHub's search API."""
+    if not _LOGIN.fullmatch(login):
+        raise ValueError(f"Invalid GitHub login: {login!r}")
+
+    def total(query: str) -> int:
+        value = client.get("search/issues", {"q": query, "per_page": 1}).data
+        return int(value["total_count"])
+
+    return ActivitySummary(
+        merged_pull_requests=total(f"author:{login} is:pr is:merged is:public"),
+        opened_issues=total(f"author:{login} is:issue is:public"),
+        closed_issues=total(f"author:{login} is:issue is:closed is:public"),
+    )

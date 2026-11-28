@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock
 
 from gh_contribution_insights.client import APIResponse
-from gh_contribution_insights.collectors import collect_profile, collect_repositories
+from gh_contribution_insights.collectors import collect_activity, collect_profile, collect_repositories
 
 
 class CollectorTests(unittest.TestCase):
@@ -29,3 +29,10 @@ class CollectorTests(unittest.TestCase):
             {"name": "a", "html_url": "u/a", "stargazers_count": 5, "forks_count": 2, "fork": False},
         ])
         self.assertEqual([r.name for r in collect_repositories(client, "octocat")], ["a", "z"])
+
+    def test_collect_activity_uses_search_totals(self):
+        client = Mock()
+        client.get.side_effect = [APIResponse({"total_count": n}, 200, {}) for n in (4, 7, 5)]
+        activity = collect_activity(client, "octocat")
+        self.assertEqual((activity.merged_pull_requests, activity.opened_issues, activity.closed_issues), (4, 7, 5))
+        self.assertEqual(client.get.call_count, 3)
