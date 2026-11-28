@@ -1,8 +1,8 @@
 # gh-contribution-insights
 
 A dependency-free Python CLI and library that summarizes a GitHub user's public
-profile, owned repositories, issues, and merged pull requests. Reports can be
-readable Markdown or stable JSON for scripts.
+profile, owned repositories, issues, and merged pull requests. Use HTML for
+sharing, CSV for spreadsheet analysis, Markdown for notes, or JSON for scripts.
 
 ## Install
 
@@ -26,6 +26,19 @@ Produce compact JSON or include forks:
 gh-insights octocat --format json --compact
 gh-insights octocat --include-forks
 ```
+
+Save a browser report or export one row per repository to a spreadsheet:
+
+```console
+gh-insights octocat --format html --output report.html
+gh-insights octocat --format csv --output repositories.csv
+```
+
+Open `report.html` in a browser. It renders offline and contains profile totals,
+activity totals, and a repository table. The CSV includes repository name, URL,
+stars, forks, and fork status. Text that could be interpreted as a spreadsheet
+formula is prefixed with an apostrophe. Use JSON if you need exact raw values or
+account-level totals. Output files use UTF-8 and must be new paths.
 
 Use the library in another Python program:
 

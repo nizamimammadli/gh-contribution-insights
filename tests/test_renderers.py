@@ -1,8 +1,10 @@
+import csv
+from io import StringIO
 import json
 import unittest
 
 from gh_contribution_insights.models import Profile, Report, RepositorySummary
-from gh_contribution_insights.renderers import render_json, render_markdown
+from gh_contribution_insights.renderers import render_csv, render_html, render_json, render_markdown
 
 
 class RendererTests(unittest.TestCase):
@@ -24,3 +26,19 @@ class RendererTests(unittest.TestCase):
         value = render_markdown(report)
         self.assertIn("# GitHub contribution report: octocat", value)
         self.assertIn("[a\\|b](url) | 2 | 1", value)
+
+    def test_csv_has_stable_columns_and_escapes_formula_like_names(self):
+        report = Report(self.report.profile, (RepositorySummary("=example", "https://github.com/a/b", 2, 1, True),))
+        rows = list(csv.DictReader(StringIO(render_csv(report))))
+        self.assertEqual(rows, [{
+            "repository": "'=example", "url": "https://github.com/a/b",
+            "stars": "2", "forks": "1", "is_fork": "true",
+        }])
+
+    def test_html_escapes_profile_text_and_only_links_to_github(self):
+        profile = Profile("mona", "<img>", "https://github.com/mona", 1, 0)
+        repo = RepositorySummary("<example>", "https://example.test/repo", 2, 1, False)
+        output = render_html(Report(profile, (repo,)))
+        self.assertIn('<a href="https://github.com/mona">&lt;img&gt;</a>', output)
+        self.assertIn("&lt;example&gt;", output)
+        self.assertNotIn("https://example.test/repo", output)
