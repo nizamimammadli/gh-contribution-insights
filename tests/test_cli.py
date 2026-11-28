@@ -1,4 +1,6 @@
 import io
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -22,3 +24,15 @@ class CLITests(unittest.TestCase):
         with patch("sys.stderr", error):
             self.assertEqual(main(["bad/login"]), 2)
         self.assertIn("bad login", error.getvalue())
+
+    @patch("gh_contribution_insights.cli.build_report", return_value=Report(Profile("octocat", "Móna", "u", 0, 0)))
+    def test_html_file_is_utf8_and_existing_file_is_preserved(self, _build):
+        with TemporaryDirectory() as directory:
+            destination = Path(directory, "report.html")
+            args = ["octocat", "--format", "html", "-o", str(destination)]
+            self.assertEqual(main(args), 0)
+            initial = destination.read_text(encoding="utf-8")
+            self.assertIn("Móna", initial)
+            with patch("sys.stderr", io.StringIO()):
+                self.assertEqual(main(args), 2)
+            self.assertEqual(destination.read_text(encoding="utf-8"), initial)
