@@ -34,6 +34,18 @@ class ClientTests(unittest.TestCase):
         response = APIResponse({}, 200, {})
         self.assertIsNone(response.remaining_requests)
 
+    def test_paginate_stops_at_limit(self):
+        client = GitHubClient()
+        client.get = unittest.mock.Mock(side_effect=[
+            APIResponse(list(range(100)), 200, {}), APIResponse([100], 200, {})
+        ])
+        self.assertEqual(list(client.paginate("items", limit=101)), list(range(101)))
+        self.assertEqual(client.get.call_count, 2)
+
+    def test_paginate_rejects_negative_limit(self):
+        with self.assertRaises(ValueError):
+            list(GitHubClient().paginate("items", limit=-1))
+
 
 if __name__ == "__main__":
     unittest.main()
