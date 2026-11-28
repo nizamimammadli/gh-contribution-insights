@@ -54,9 +54,10 @@ class GitHubClient:
             "User-Agent": f"gh-contribution-insights/{__version__}",
             "X-GitHub-Api-Version": "2022-11-28",
         }
-        if self.token:
-            headers["Authorization"] = f"Bearer {self.token}"
         request = Request(url, headers=headers, method="GET")
+        if self.token:
+            # urllib does not copy unredirected headers into redirected requests.
+            request.add_unredirected_header("Authorization", f"Bearer {self.token}")
         try:
             with urlopen(request, timeout=15) as response:
                 payload = json.loads(response.read().decode("utf-8"))
