@@ -6,12 +6,13 @@ import csv
 from html import escape
 from io import StringIO
 import json
+from string import punctuation
 from urllib.parse import quote, urlsplit
 
 from .models import Report
 
 
-_MARKDOWN_PUNCTUATION = str.maketrans({char: f"&#{ord(char)};" for char in r"\`*_{}[]()#+-.!<>|&~"})
+_MARKDOWN_PUNCTUATION = str.maketrans({char: f"&#{ord(char)};" for char in punctuation})
 
 
 def _markdown_text(value: str) -> str:
