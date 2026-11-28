@@ -3,9 +3,24 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
 import sys
+
+
+def _snapshot_metadata(report):
+    if "schema_version" not in report:
+        return None
+    if type(report["schema_version"]) is not int or report["schema_version"] != 1:
+        raise ValueError("Unsupported profile snapshot schema version.")
+    if report["report_type"] != "public-profile":
+        raise ValueError("Expected a public profile snapshot.")
+    timestamp = datetime.fromisoformat(report["captured_at"].replace("Z", "+00:00"))
+    include_forks = report["settings"]["include_forks"]
+    if timestamp.tzinfo is None or type(include_forks) is not bool:
+        raise ValueError("Profile snapshot has invalid capture time or settings.")
+    return timestamp, include_forks
 
 
 def compare_reports(before: dict, after: dict) -> dict:
@@ -15,6 +30,12 @@ def compare_reports(before: dict, after: dict) -> dict:
         right = after["profile"]["login"]
         if not isinstance(left, str) or not isinstance(right, str) or not left or left.casefold() != right.casefold():
             raise ValueError("Both reports must describe the same GitHub login.")
+        old_metadata, new_metadata = _snapshot_metadata(before), _snapshot_metadata(after)
+        if old_metadata and new_metadata:
+            if old_metadata[1] != new_metadata[1]:
+                raise ValueError("Both snapshots must use the same fork setting.")
+            if old_metadata[0] > new_metadata[0]:
+                raise ValueError("Pass the older snapshot first.")
 
         def counters(old, new, keys):
             changes = {}
@@ -40,7 +61,7 @@ def compare_reports(before: dict, after: dict) -> dict:
             delta = counters(old[name], new[name], ("stars", "forks"))
             if any(delta.values()):
                 changed[new[name]["name"]] = delta
-        return {
+        result = {
             "login": right,
             "profile": counters(before["profile"], after["profile"], ("public_repos", "followers")),
             "activity": counters(before["activity"], after["activity"],
@@ -51,6 +72,9 @@ def compare_reports(before: dict, after: dict) -> dict:
                 "changed": changed,
             },
         }
+        if old_metadata and new_metadata:
+            result["period"] = {"before": before["captured_at"], "after": after["captured_at"]}
+        return result
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError("Expected two gh-insights profile JSON reports.") from error
 
