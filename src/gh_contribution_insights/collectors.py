@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .client import GitHubClient
+from .client import GitHubAPIError, GitHubClient
 from .models import ActivitySummary, Profile, RepositorySummary
 
 
@@ -24,7 +24,7 @@ def collect_repositories(client: GitHubClient, login: str, *, include_forks: boo
         raise ValueError(f"Invalid GitHub login: {login!r}")
     values = []
     for repo in client.paginate(f"users/{login}/repos", {"type": "owner", "sort": "updated"}, limit=1000):
-        if repo["fork"] and not include_forks:
+        if repo.get("private") is not False or (repo["fork"] and not include_forks):
             continue
         values.append(RepositorySummary(repo["name"], repo["html_url"], repo["stargazers_count"], repo["forks_count"], repo["fork"]))
     return tuple(sorted(values, key=lambda item: (-item.stars, item.name.casefold())))
@@ -37,6 +37,8 @@ def collect_activity(client: GitHubClient, login: str) -> ActivitySummary:
 
     def total(query: str) -> int:
         value = client.get("search/issues", {"q": query, "per_page": 1}).data
+        if value.get("incomplete_results"):
+            raise GitHubAPIError("GitHub returned incomplete search results. Try again later.")
         return int(value["total_count"])
 
     return ActivitySummary(
