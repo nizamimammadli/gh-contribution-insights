@@ -12,6 +12,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from . import __version__
+
 
 class GitHubAPIError(RuntimeError):
     """Raised when GitHub returns an error or cannot be reached."""
@@ -49,7 +51,7 @@ class GitHubClient:
             url = f"{url}?{query}"
         headers = {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "gh-contribution-insights/0.1",
+            "User-Agent": f"gh-contribution-insights/{__version__}",
             "X-GitHub-Api-Version": "2022-11-28",
         }
         if self.token:
